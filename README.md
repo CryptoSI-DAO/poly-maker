@@ -4,6 +4,14 @@ A maker-only market-making bot for **Polymarket CLOB V2**, focused on political
 markets. Single async process, local-file config, typed and
 tested.
 
+> [!NOTE]
+> **Project status (2026-11-30, CryptoSI-DAO fork-in-place):** This repository is
+> cloned for evaluation and is **planned to be used at a later date**. It is NOT
+> currently deployed — no keys configured, no live orders. Evaluation plan: run
+> `--paper` mode alongside our in-house Phase 0 harness (`/root/mm-paper/`),
+> cross-check the two datasets for 1–2 weeks, then decide on a micro-live Phase 1
+> with a dedicated burner wallet.
+
 > [!WARNING]
 > Market making on Polymarket is competitive and can lose money. This is a
 > reference implementation and a research harness, not a guaranteed-profitable
