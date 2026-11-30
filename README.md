@@ -10,7 +10,94 @@ tested.
 > currently deployed — no keys configured, no live orders. Evaluation plan: run
 > `--paper` mode alongside our in-house Phase 0 harness (`/root/mm-paper/`),
 > cross-check the two datasets for 1–2 weeks, then decide on a micro-live Phase 1
-> with a dedicated burner wallet.
+> with a dedicated burner wallet. See **"Deployment roadmap & capital guide"** below.
+
+---
+
+## Deployment roadmap & capital guide (CryptoSI-DAO)
+
+How we intend to apply this bot — from pure paper to mainnet — with realistic
+capital requirements. **Nothing here is a profit promise; every dollar figure is
+a sizing suggestion, and the ladder is climbed only when the previous rung's
+data justifies it.**
+
+### Stage 0 — Paper (running now, $0 at risk)
+
+Two independent paper harnesses feed each other sanity checks:
+
+1. **This repo's engine:** `uv sync` → `uv run polymaker scan` → `uv run
+   polymaker markets-add <slug>` → `uv run polymaker run --paper`.
+   Full pipeline against the live feed, zero orders posted.
+2. **Our in-house micro-harness** (`/root/mm-paper/`, systemd `mm-paper.service`):
+   simple dual-book fair + tape-crossing fill simulation on 2 markets.
+
+Cross-check rule: if the two disagree wildly about fills/fair value, the bug is
+ours, not the market's. **Gate to Stage 1: 1–2 weeks of paper data showing
+positive spread-capture after assumed fees, and the regime machine demonstrably
+pulling quotes during news.**
+
+### Stage 1 — Wallet proof (~$20–50 USDC)
+
+Fund a **burner wallet** (fresh key, nothing else ever stored there) with a
+small USDC balance on Polygon, wire `.env` (`PK`, `BROWSER_ADDRESS`), then:
+
+```bash
+uv run polymaker doctor       # wallet/env preflight — free
+uv run polymaker livetest     # deep post-only order + cancel — free (no fill)
+uv run polymaker moneydoctor  # rest + fill round-trip, auto-flattens — costs cents
+```
+
+This proves signing, order placement, and settlement end-to-end for pocket
+change. **Gate to Stage 2: every check green, funds reconciled to the cent.**
+
+### Stage 2 — Micro-live (~$200–500 USDC)
+
+One or two liquid political markets, small quote sizes (`config.toml` caps),
+daily-loss kill switch set to **2–3% of capital**. Expectation band for this
+stage: **cents to a few dollars per day** from spread + rewards — the purpose
+is process validation (fills, skew behavior, regime transitions, our own
+reaction to a news EVENT), not income. Run for 2–4 weeks.
+**Gate to Stage 3: sustained positive P&L including at least one survived
+EVENT-regime drawdown, no kill-switch trips from bugs.**
+
+### Stage 3 — Working scale (~$2,000–5,000 USDC)
+
+5–10 liquid markets via the scanner's reward/rebate ranking. This is where
+liquidity-rewards farming becomes measurable instead of anecdotal — practitioners
+generally report meaningful daily rewards income **only** above this size, and
+the pool share dilutes as more makers compete (rates are not guaranteed and
+change over time — never extrapolate a good week).
+
+### Stage 4 — Full deployment ($10,000+ USDC)
+
+Neg-risk event-group caps become material; quoting a whole election board
+delta-neutrally (the structural YES+NO pair-merge exit is the elegant part of
+this engine) needs real collateral across correlated markets. Size so a worst-case
+EVENT drawdown across all markets is survivable without emotional intervention.
+
+### Capital mechanics (what the money actually does)
+
+- All quotes are **USDC-collateralized bids** — working capital = the sum of
+  posted bid notional. Quoting $50 YES + $50 NO on 8 markets commits ~$800.
+- Trading on the CLOB is **gasless**; you only pay Polygon gas to fund/withdraw
+  the wallet.
+- Income = locked pair-edge (`1 − p − q` on merged fills) + spread capture +
+  liquidity-rewards + maker rebates. Costs = adverse selection (the real one),
+  rewards dilution, and the occasionally wrong fair value.
+- **Undercapitalization failure mode:** caps bind → quotes fall out of the
+  rewards band → you earn nothing. **Overcapitalization failure mode:** a news
+  EVENT picks you off across every market at once. The ladder exists to find
+  your real numbers between those two walls.
+
+### Non-negotiables (any stage)
+
+- Burner wallet only; keys never touch a machine that matters.
+- `uv run polymaker cancel-all` is the panic button — know it before you need it.
+- Jurisdiction/ToS check for bot trading on YOUR account before Stage 1.
+- If the daily report surprises you, stop trading and read the journal before
+  restarting. Surprise = model error, not noise.
+
+---
 
 > [!WARNING]
 > Market making on Polymarket is competitive and can lose money. This is a
